@@ -1,0 +1,66 @@
+# Runs the screenshot tests without the committed screenshots, so every test writes its screenshot,
+# and uploads them to VisualCI. Same container as the upstream test job, so Firefox's text rendering matches.
+
+name: VisualCI
+
+on:
+  push:
+    branches: [master]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  screenshots:
+    name: Screenshots (Chrome and Firefox)
+    runs-on: ubuntu-latest
+    container:
+      image: node:24.22-trixie
+    env:
+      HOME: /root
+    steps:
+    - uses: actions/checkout@v6
+      with:
+        persist-credentials: false
+
+    - uses: ./.github/actions/install-deps
+
+    - uses: ./.github/actions/setup-node
+      with:
+        node-version: '24.22'
+
+    - run: npx --no puppeteer browsers install
+
+    - run: npm run build
+
+    - name: Take every screenshot
+      run: |
+        find test/screenshots -name '*.png' -delete
+        npm test || true
+
+    - name: Collect screenshots
+      run: |
+        mkdir -p visualci-out
+        for f in test/screenshots/*.png; do
+          name=$(basename "$f" .png)
+          case "$name" in
+            *.new|*.diff) continue ;;
+            *.ch) browser=chrome ;;
+            *.ff) browser=firefox ;;
+            *) browser=other ;;
+          esac
+          base=${name%.*}
+          case "$base" in
+            *.tex-*) dir=${base%%.tex-*}; test=${base#*.tex-} ;;
+            *) dir=misc; test=$base ;;
+          esac
+          mkdir -p "visualci-out/$dir"
+          cp "$f" "visualci-out/$dir/$test-$browser.png"
+        done
+        find visualci-out -name '*.png' | wc -l
+
+    - uses: DocSpring/visualci/clients/github-action@v0.2.33
+      with:
+        token: ${{ secrets.VISUALCI_TOKEN }}
+        upload: visualci-out
