@@ -471,7 +471,7 @@ export class HtmlGenerator extends Generator<Node>
     }
 
     // return HTMLElement instead?
-    override parseMath(math: string, display: boolean): Node
+    override parseMath(math: string, display: boolean): DocumentFragment
     {
         const f = document.createDocumentFragment();
         // KaTeX only needs appendChild() and textContent, a fragment is fine
@@ -479,12 +479,7 @@ export class HtmlGenerator extends Generator<Node>
             displayMode: display,
             throwOnError: false
         });
-
-        // math doesn't have the current font attributes, except for the size;
-        // always inline: display math lives inside a <p> and KaTeX's .katex-display span
-        // has display:block itself
-        const size = this.fontSize();
-        return size ? this.create(Elements.inline, f, size) : f;
+        return f;
     }
 
     override theLength(id: string): HTMLElement
@@ -535,7 +530,7 @@ export class HtmlGenerator extends Generator<Node>
     //// attributes and nodes/elements
 
     // add the given attribute(s) to a single element
-    // (only used by \framebox)
+    // TODO: unused
     addAttribute(el: HTMLElement, attrs: string): void
     {
         if (el.hasAttribute("class"))
@@ -544,7 +539,7 @@ export class HtmlGenerator extends Generator<Node>
         el.setAttribute("class", attrs);
     }
 
-    // (only used by \framebox)
+    // TODO: unused
     hasAttribute(el: HTMLElement, attr: string): boolean
     {
         const classAttr = el.getAttribute("class");
